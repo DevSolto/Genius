@@ -19,7 +19,7 @@ function initials(name?: string) {
   return (first + last).toUpperCase();
 }
 
-export default function UserMenu({ name, avatarUrl }: { name?: string; avatarUrl?: string }) {
+export default function UserMenu({ avatarUrl }: { avatarUrl?: string }) {
   const router = useRouter();
 
   function logout() {
@@ -31,12 +31,11 @@ export default function UserMenu({ name, avatarUrl }: { name?: string; avatarUrl
   return (
     <Menubar>
       <MenubarMenu>
-        <MenubarTrigger className="gap-2">
-          <Avatar className="h-8 w-8">
-            <AvatarImage src={avatarUrl} alt={name || "Usuário"} />
-            <AvatarFallback>{initials(name)}</AvatarFallback>
+        <MenubarTrigger className="bg-none  border-none active:bg-none focus:bg-none text-black rounded-full">
+          <Avatar className="cursor-pointer">
+            <AvatarImage src={avatarUrl} alt="Usuário" />
+            <AvatarFallback>U</AvatarFallback>
           </Avatar>
-          <span className="text-sm max-w-[160px] truncate">{name || "Conta"}</span>
         </MenubarTrigger>
         <MenubarContent align="end">
           <MenubarItem onClick={() => router.push("/")}>Início</MenubarItem>
@@ -47,4 +46,3 @@ export default function UserMenu({ name, avatarUrl }: { name?: string; avatarUrl
     </Menubar>
   );
 }
-

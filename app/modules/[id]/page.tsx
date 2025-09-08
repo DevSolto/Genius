@@ -21,6 +21,8 @@ function getIsProfessorFromToken(token?: string): boolean {
   if (!token) return false;
   try {
     const [, payloadB64] = token.split(".");
+    console.log(payloadB64);
+
     if (!payloadB64) return false;
     const json = Buffer.from(payloadB64.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
     const p = JSON.parse(json) as any;
@@ -30,18 +32,7 @@ function getIsProfessorFromToken(token?: string): boolean {
   }
 }
 
-function getNameFromToken(token?: string): string | undefined {
-  if (!token) return undefined;
-  try {
-    const [, payloadB64] = token.split(".");
-    if (!payloadB64) return undefined;
-    const json = Buffer.from(payloadB64.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
-    const p = JSON.parse(json) as any;
-    return typeof p?.name === "string" ? p.name : typeof p?.email === "string" ? p.email : undefined;
-  } catch {
-    return undefined;
-  }
-}
+// Removida lógica de nome; apenas avatar/menubar será exibido
 
 async function fetchModule(id: string): Promise<Module | null> {
   const token = cookies().get("access_token")?.value;
@@ -100,7 +91,6 @@ async function fetchQuestions(moduleId: string, includeGabarito: boolean): Promi
 export default async function ModulePage({ params }: { params: { id: string } }) {
   const token = cookies().get("access_token")?.value;
   const isProfessor = getIsProfessorFromToken(token);
-  const name = getNameFromToken(token);
 
   const [moduleData, questions] = await Promise.all([
     fetchModule(params.id),
@@ -108,18 +98,18 @@ export default async function ModulePage({ params }: { params: { id: string } })
   ]);
 
   return (
-    <div className="container py-10">
+    <div className="container py-10 h-full">
       <header className="mb-8">
         <div className="flex items-center justify-between">
           <h1 className="text-4xl font-bold tracking-tight text-primary">genius</h1>
-          <UserMenu name={name} />
+          <UserMenu />
         </div>
         <p className="text-muted-foreground">Lista de perguntas</p>
       </header>
 
-      <section className="space-y-6">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-2xl font-semibold">{moduleData?.title ?? `Módulo ${params.id}`}</h2>
+      <section className="space-y-6 h-full">
+        <div className="flex items-center justify-center gap-4">
+          <h2 className="text-3xl font-bold text-primary">{moduleData?.title ?? `Módulo ${params.id}`}</h2>
           {isProfessor && (
             <AddQuestionDialog moduleId={Number(moduleData?.id ?? params.id)} />
           )}

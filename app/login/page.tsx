@@ -70,6 +70,7 @@ export default function LoginPage() {
       const days = 7;
       const expires = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toUTCString();
       document.cookie = `access_token=${token}; Path=/; Expires=${expires}; SameSite=Lax`;
+      // Removido: não exibimos nome do usuário no header
 
       setSuccess("Login realizado com sucesso. Redirecionando...");
       toast.success("Login realizado com sucesso");

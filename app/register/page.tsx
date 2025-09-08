@@ -76,6 +76,7 @@ export default function RegisterPage() {
       const days = 7;
       const expires = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toUTCString();
       document.cookie = `access_token=${token}; Path=/; Expires=${expires}; SameSite=Lax`;
+      // Removido: não exibimos nome do usuário no header
 
       toast.success("Login realizado! Redirecionando...");
       form.reset();

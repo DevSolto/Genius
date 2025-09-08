@@ -16,7 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 
-type Module = { id: number; title: string; questions?: unknown[] };
+type Module = { id: number; title: string; questions?: unknown[]; questionCount?: number };
 
 export default function ModuleGrid({ modules, isProfessor }: { modules: Module[]; isProfessor: boolean }) {
   const router = useRouter();
@@ -69,7 +69,11 @@ export default function ModuleGrid({ modules, isProfessor }: { modules: Module[]
               <h3 className="text-lg font-semibold group-hover:underline underline-offset-4">{m.title}</h3>
               <p className="text-xs text-muted-foreground">
                 {(() => {
-                  const count = Array.isArray(m.questions) ? m.questions.length : 0;
+                  const count = typeof m.questionCount === "number"
+                    ? m.questionCount
+                    : Array.isArray(m.questions)
+                      ? m.questions.length
+                      : 0;
                   return `${count} ${count === 1 ? "pergunta" : "perguntas"}`;
                 })()}
               </p>

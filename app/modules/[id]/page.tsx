@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { joinApi, getApiBase } from "@/lib/api";
 import AddQuestionDialog from "@/components/AddQuestionDialog";
 import DeleteQuestionButton from "@/components/DeleteQuestionButton";
+import UserMenu from "@/components/UserMenu";
 import StudentQuizPlayer from "@/components/StudentQuizPlayer";
 
 type Module = {
@@ -26,6 +27,19 @@ function getIsProfessorFromToken(token?: string): boolean {
     return Boolean(p?.isTeacher);
   } catch {
     return false;
+  }
+}
+
+function getNameFromToken(token?: string): string | undefined {
+  if (!token) return undefined;
+  try {
+    const [, payloadB64] = token.split(".");
+    if (!payloadB64) return undefined;
+    const json = Buffer.from(payloadB64.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+    const p = JSON.parse(json) as any;
+    return typeof p?.name === "string" ? p.name : typeof p?.email === "string" ? p.email : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -86,6 +100,7 @@ async function fetchQuestions(moduleId: string, includeGabarito: boolean): Promi
 export default async function ModulePage({ params }: { params: { id: string } }) {
   const token = cookies().get("access_token")?.value;
   const isProfessor = getIsProfessorFromToken(token);
+  const name = getNameFromToken(token);
 
   const [moduleData, questions] = await Promise.all([
     fetchModule(params.id),
@@ -95,7 +110,10 @@ export default async function ModulePage({ params }: { params: { id: string } })
   return (
     <div className="container py-10">
       <header className="mb-8">
-        <h1 className="text-4xl font-bold tracking-tight text-primary">genius</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-4xl font-bold tracking-tight text-primary">genius</h1>
+          <UserMenu name={name} />
+        </div>
         <p className="text-muted-foreground">Lista de perguntas</p>
       </header>
 

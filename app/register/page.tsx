@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -20,6 +21,7 @@ const schema = z.object({
 });
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,9 +53,33 @@ export default function RegisterPage() {
         throw new Error(text || `Falha no registro (${r.status})`);
       }
 
-      setMessage("Conta criada com sucesso! Você já pode fazer login.");
-      toast.success("Conta criada com sucesso! Faça login para entrar.");
+      // Registro ok: realizar login automático e redirecionar para home
+      setMessage("Conta criada! Entrando...");
+      toast.success("Conta criada! Fazendo login...");
+
+      // Login automático com as mesmas credenciais
+      const loginUrl = joinApi(base, "/auth/login");
+      const lr = await fetch(loginUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: values.email, password: values.password }),
+      });
+      if (!lr.ok) {
+        const text = await lr.text();
+        throw new Error(text || `Conta criada, mas falha no login (${lr.status})`);
+      }
+      const data = await lr.json();
+      const token: string | undefined = data?.access_token;
+      if (!token) throw new Error("Conta criada, mas token ausente no login");
+
+      // Define cookie do token (não HttpOnly; middleware consome)
+      const days = 7;
+      const expires = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toUTCString();
+      document.cookie = `access_token=${token}; Path=/; Expires=${expires}; SameSite=Lax`;
+
+      toast.success("Login realizado! Redirecionando...");
       form.reset();
+      router.replace("/");
     } catch (e: any) {
       setError(e?.message || "Erro inesperado ao registrar");
       toast.error(e?.message || "Erro inesperado ao registrar");

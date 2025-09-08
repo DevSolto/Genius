@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { joinApi, getApiBase } from "@/lib/api";
 import AddQuestionDialog from "@/components/AddQuestionDialog";
 import DeleteQuestionButton from "@/components/DeleteQuestionButton";
+import StudentQuizPlayer from "@/components/StudentQuizPlayer";
 
 type Module = {
   id: number;
@@ -108,7 +109,7 @@ export default async function ModulePage({ params }: { params: { id: string } })
 
         {questions.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhuma pergunta cadastrada para este módulo.</p>
-        ) : (
+        ) : isProfessor ? (
           <ul className="space-y-5">
             {questions.map((q, idx) => (
               <li key={q.id} className="space-y-3">
@@ -117,7 +118,7 @@ export default async function ModulePage({ params }: { params: { id: string } })
                     <span className="font-medium mr-2">{idx + 1}.</span>
                     <span>{q.text}</span>
                   </div>
-                  {isProfessor && <DeleteQuestionButton id={q.id} />}
+                  <DeleteQuestionButton id={q.id} />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {q.options.map((op) => {
@@ -125,7 +126,7 @@ export default async function ModulePage({ params }: { params: { id: string } })
                     const base = "rounded-md border px-4 py-3 text-sm ";
                     const ok = "border-emerald-100 bg-emerald-50 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-200";
                     const neutral = "bg-white text-card-foreground";
-                    const cls = isProfessor && isCorrect ? `${base} ${ok}` : `${base} ${neutral}`;
+                    const cls = isCorrect ? `${base} ${ok}` : `${base} ${neutral}`;
                     return (
                       <div key={op.id} className={cls}>
                         {op.text}
@@ -136,6 +137,8 @@ export default async function ModulePage({ params }: { params: { id: string } })
               </li>
             ))}
           </ul>
+        ) : (
+          <StudentQuizPlayer questions={questions} moduleId={moduleData?.id ?? params.id} />
         )}
       </section>
     </div>

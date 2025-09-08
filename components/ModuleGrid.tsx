@@ -62,7 +62,7 @@ export default function ModuleGrid({ modules, isProfessor }: { modules: Module[]
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-center justify-center">
       {modules.map((m, i) => (
-        <Link key={m.id} href={`#`} className="group">
+        <Link key={m.id} href={`/modules/${m.id}`} className="group">
           <div className="hover:shadow-lg rounded-xl overflow-hidden border bg-card text-card-foreground shadow">
             <div className={`h-20 bg-gradient-to-br ${colors[i % colors.length]}`} />
             <div className="p-4">

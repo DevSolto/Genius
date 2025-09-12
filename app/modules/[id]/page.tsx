@@ -2,8 +2,11 @@ import { cookies } from "next/headers";
 import { joinApi, getApiBase } from "@/lib/api";
 import AddQuestionDialog from "@/components/AddQuestionDialog";
 import DeleteQuestionButton from "@/components/DeleteQuestionButton";
+import DeleteModuleButton from "@/components/DeleteModuleButton";
 import UserMenu from "@/components/UserMenu";
 import StudentQuizPlayer from "@/components/StudentQuizPlayer";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 type Module = {
   id: number;
@@ -17,11 +20,12 @@ type Question = {
   options: AnswerOption[];
 };
 
+type QuestionStatsMap = Record<string, { correct: number; incorrect: number }>;
+
 function getIsProfessorFromToken(token?: string): boolean {
   if (!token) return false;
   try {
     const [, payloadB64] = token.split(".");
-    console.log(payloadB64);
 
     if (!payloadB64) return false;
     const json = Buffer.from(payloadB64.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
@@ -79,7 +83,8 @@ async function fetchQuestions(moduleId: string, includeGabarito: boolean): Promi
         ? q.options.map((op: any) => ({
           id: String(op.id),
           text: String(op.text ?? ""),
-          isCorrect: Boolean(op.isCorrect),
+          // aceita várias possíveis chaves para o gabarito vindas da API
+          isCorrect: Boolean(op.isCorrect ?? op.correct ?? op.isRight ?? op.right ?? op.answerIsCorrect),
         }))
         : [],
     }));
@@ -88,14 +93,85 @@ async function fetchQuestions(moduleId: string, includeGabarito: boolean): Promi
   }
 }
 
+async function fetchMyAnswers(): Promise<any[]> {
+  const token = cookies().get("access_token")?.value;
+  const base = getApiBase();
+  if (!base || !token) return [];
+  const url = joinApi(base, "/student-answers/me");
+  try {
+    const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+    if (!r.ok) return [];
+    const data = await r.json();
+    if (Array.isArray(data)) return data;
+    if (Array.isArray((data as any)?.items)) return (data as any).items;
+    if (Array.isArray((data as any)?.data)) return (data as any).data;
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+async function fetchQuestionStats(moduleId: string): Promise<QuestionStatsMap> {
+  const token = cookies().get("access_token")?.value;
+  const base = getApiBase();
+  if (!base || !token) return {};
+
+  const candidates = [
+    `/student-answers/admin/module/${moduleId}/stats`,
+    `/student-answers/module/${moduleId}/stats`,
+    `/questions/module/${moduleId}/stats`,
+  ];
+
+  for (const path of candidates) {
+    try {
+      const url = joinApi(base, path);
+      const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+      if (!r.ok) continue;
+      const data: any = await r.json();
+
+      if (Array.isArray(data)) {
+        const map: QuestionStatsMap = {};
+        for (const it of data) {
+          const qid = String(it?.questionId ?? it?.question?.id ?? "");
+          if (!qid) continue;
+          const correct = Number(it?.correct ?? it?.correctCount ?? it?.right ?? it?.true ?? 0) || 0;
+          const incorrect = Number(it?.incorrect ?? it?.incorrectCount ?? it?.wrong ?? it?.false ?? 0) || 0;
+          map[qid] = { correct, incorrect };
+        }
+        return map;
+      }
+
+      if (data && typeof data === "object") {
+        const map: QuestionStatsMap = {};
+        for (const [k, v] of Object.entries<any>(data)) {
+          const correct = Number(v?.correct ?? v?.correctCount ?? v?.right ?? 0) || 0;
+          const incorrect = Number(v?.incorrect ?? v?.incorrectCount ?? v?.wrong ?? 0) || 0;
+          map[String(k)] = { correct, incorrect };
+        }
+        return map;
+      }
+    } catch {}
+  }
+
+  return {};
+}
+
 export default async function ModulePage({ params }: { params: { id: string } }) {
   const token = cookies().get("access_token")?.value;
   const isProfessor = getIsProfessorFromToken(token);
 
-  const [moduleData, questions] = await Promise.all([
+  const [moduleData, questions, myAnswers, questionStats] = await Promise.all([
     fetchModule(params.id),
     fetchQuestions(params.id, isProfessor),
+    fetchMyAnswers(),
+    isProfessor ? fetchQuestionStats(params.id) : Promise.resolve({} as QuestionStatsMap),
   ]);
+
+  const questionIds = new Set<string>(questions.map((q) => q.id));
+  const hasAnswered = myAnswers.some((it: any) => {
+    const qId = String(it?.question?.id ?? it?.questionId ?? "");
+    return qId && questionIds.has(qId);
+  });
 
   return (
     <div className="container py-10 h-full">
@@ -111,7 +187,10 @@ export default async function ModulePage({ params }: { params: { id: string } })
         <div className="flex items-center justify-center gap-4">
           <h2 className="text-3xl font-bold text-primary">{moduleData?.title ?? `Módulo ${params.id}`}</h2>
           {isProfessor && (
-            <AddQuestionDialog moduleId={Number(moduleData?.id ?? params.id)} />
+            <div className="flex items-center gap-2">
+              <AddQuestionDialog moduleId={Number(moduleData?.id ?? params.id)} />
+              <DeleteModuleButton id={Number(moduleData?.id ?? params.id)} />
+            </div>
           )}
         </div>
 
@@ -122,9 +201,19 @@ export default async function ModulePage({ params }: { params: { id: string } })
             {questions.map((q, idx) => (
               <li key={q.id} className="space-y-3">
                 <div className="rounded-md border bg-card text-card-foreground px-4 py-3 flex items-center justify-between gap-3">
-                  <div>
+                  <div className="flex items-center gap-3">
                     <span className="font-medium mr-2">{idx + 1}.</span>
                     <span>{q.text}</span>
+                    {questionStats[q.id] && (
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="rounded px-2 py-0.5 border border-emerald-600 text-emerald-700 dark:border-emerald-500 dark:text-emerald-300">
+                          ✓ {questionStats[q.id].correct}
+                        </span>
+                        <span className="rounded px-2 py-0.5 border border-rose-600 text-rose-700 dark:border-rose-500 dark:text-rose-300">
+                          ✗ {questionStats[q.id].incorrect}
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <DeleteQuestionButton id={q.id} />
                 </div>
@@ -145,6 +234,18 @@ export default async function ModulePage({ params }: { params: { id: string } })
               </li>
             ))}
           </ul>
+        ) : hasAnswered ? (
+          <div className="space-y-6 max-w-lg mx-auto text-center">
+            <div className="rounded-md border bg-card text-card-foreground px-4 py-6">
+              <h3 className="text-lg font-semibold">Você já respondeu este módulo.</h3>
+              <p className="text-sm text-muted-foreground">Você pode revisar suas respostas abaixo.</p>
+            </div>
+            <div className="flex items-center justify-center gap-3">
+              <Link href={`/student-answers/module/${moduleData?.id ?? params.id}`}>
+                <Button variant="outline">Ver minhas respostas</Button>
+              </Link>
+            </div>
+          </div>
         ) : (
           <StudentQuizPlayer questions={questions} moduleId={moduleData?.id ?? params.id} />
         )}

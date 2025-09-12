@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -18,9 +18,8 @@ const schema = z.object({
   password: z.string().min(1, { message: "Informe sua senha" }),
 });
 
-export default function LoginPage() {
+function LoginFormInner({ next }: { next: string }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -29,8 +28,6 @@ export default function LoginPage() {
     resolver: zodResolver(schema),
     defaultValues: { email: "", password: "" },
   });
-
-  const next = searchParams.get("next") || "/";
 
   useEffect(() => {
     // Se já estiver logado (tem cookie), evita exibir a página e envia para o destino
@@ -135,5 +132,19 @@ export default function LoginPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function LoginFormWithSearchParams() {
+  const searchParams = useSearchParams();
+  const next = searchParams.get("next") || "/";
+  return <LoginFormInner next={next} />;
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">Carregando...</div>}>
+      <LoginFormWithSearchParams />
+    </Suspense>
   );
 }

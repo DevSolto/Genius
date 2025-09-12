@@ -39,6 +39,7 @@ export default function UserMenu({ avatarUrl }: { avatarUrl?: string }) {
         </MenubarTrigger>
         <MenubarContent align="end">
           <MenubarItem onClick={() => router.push("/")}>Início</MenubarItem>
+          <MenubarItem onClick={() => router.push("/student-answers/me")}>Minhas respostas</MenubarItem>
           <MenubarSeparator />
           <MenubarItem onClick={logout} className="text-destructive">Sair</MenubarItem>
         </MenubarContent>

@@ -1,44 +1,78 @@
-# Quiz de Inglês (Frontend)
+# Genius – Quiz de Inglês (Frontend)
 
-Frontend em Next.js para um app de quiz (alunos e professores) integrado a uma API própria. O app usa JWT em cookie para autenticação e consome endpoints REST documentados em `docs-json.json`.
+Aplicação web para prática de inglês por módulos. Professores administram módulos e perguntas; alunos respondem quizzes e revisam suas respostas. Integra com uma API própria (OpenAPI em `docs-json.json`) e usa JWT em cookie para autenticação.
+
+## Propósito
+
+- Centralizar módulos de estudo e quizzes para turmas de inglês.
+- Dar autonomia ao professor para criar/remover módulos e perguntas.
+- Permitir que alunos joguem, enviem respostas e revisem o que acertaram/erraram.
+
+## Funcionalidades
+
+- Autenticação: login e cadastro de aluno (cadastro de professor não disponível na UI).
+- Módulos: listar módulos; professor cria e remove módulos pela interface.
+- Perguntas: professor cria e exclui perguntas; visualização com gabarito para professor.
+- Estatísticas: professor vê contagem de acertos/erros por pergunta no módulo.
+- Quiz do aluno: seleção de alternativas, envio ao final e redirecionamento para revisão.
+- Minhas respostas: páginas para revisar respostas por módulo e geral.
+
+## Tecnologias
+
+- Next.js 14 (App Router) e React 18
+- TypeScript, Tailwind CSS
+- Radix UI (Dialog, Menubar), Lucide Icons
+- React Hook Form + Zod (forms e validação)
+- Sonner (toasts)
 
 ## Como rodar
 
-1. Copie `.env.example` para `.env.local` e ajuste:
-   - `NEXT_PUBLIC_API_BASE_URL`: URL base da sua API (ex.: `http://localhost:3333`).
-2. Instale dependências e rode o servidor de desenvolvimento:
+1) Configure o ambiente
+- Copie `.env.example` para `.env.local` e ajuste:
+  - `NEXT_PUBLIC_API_BASE_URL` (ex.: `http://localhost:3333` ou URL de produção)
 
-```bash
-npm install
-npm run dev
-```
+2) Instale e rode
+- Com npm:
+  - `npm install`
+  - `npm run dev`
+- Com pnpm:
+  - `pnpm install`
+  - `pnpm dev`
 
 Acesse `http://localhost:3000`.
 
-## Fluxos principais
+## Fluxos e telas
 
-- Autenticação: `/login` e `/register` consomem `POST /auth/login` e `POST /auth/register/...`. O token JWT vai para o cookie `access_token` (não‑HttpOnly, uso apenas demo) e o `middleware.ts` protege rotas privadas.
-- Módulos (Home `/`): lista módulos via `GET /modules`; professor pode criar módulos (UI) e ver contagem de perguntas.
-- Perguntas do módulo: página `/modules/[id]`.
-  - Professor: vê perguntas com gabarito, cria e exclui perguntas (`POST /questions`, `DELETE /questions/:id`).
-  - Aluno: joga o quiz com feedback; ao concluir, envia respostas para `POST /student-answers/module/:moduleId`.
-- Respostas do aluno: `/student-answers/me` e `/student-answers/module/[moduleId]` (consulta gabarito quando permitido ou faz fallback para lista sem gabarito).
+- Home (`/`): grid de módulos com criação (professor) e navegação inteligente para revisão do aluno.
+- Módulo (`/modules/[id]`):
+  - Professor: lista com gabarito, criação/remoção de perguntas e badges de acertos/erros por pergunta.
+  - Aluno: joga o quiz e envia respostas; se já respondeu, acessa a revisão.
+- Minhas respostas (`/student-answers/me`): lista de respostas do aluno.
+- Respostas por módulo (`/student-answers/module/[moduleId]`): revisão detalhada.
+- Autenticação (`/login`, `/register`): login e cadastro de aluno.
 
-## Estrutura
+## Integração com a API
+
+- Variável `NEXT_PUBLIC_API_BASE_URL` define a base.
+- Endpoints utilizados (exemplos):
+  - `POST /auth/login`, `POST /auth/register/student`
+  - `GET /modules`, `POST /modules`, `DELETE /modules/:id`
+  - `GET /questions/module/:moduleId` e `/gabarito` (professor)
+  - `POST /questions`, `DELETE /questions/:id`
+  - `POST /student-answers/module/:moduleId`, `GET /student-answers/me`
+  - Endpoint de estatísticas por pergunta pode variar; o frontend tenta opções comuns (ver `app/modules/[id]/page.tsx`).
+
+## Estrutura do projeto
 
 - `app/page.tsx`: Home com grid de módulos.
-- `app/modules/[id]/page.tsx`: Página do módulo (professor/aluno).
-- `app/student-answers/*`: Páginas para visualizar respostas.
-- `components/*`: UI de perguntas, diálogos de adicionar/remoção, player do quiz, grid de módulos e menu do usuário.
-- `lib/api.ts`: Utilitários para base da API.
-- `docs-json.json`: Esquema OpenAPI da API alvo.
+- `app/modules/[id]/page.tsx`: Página do módulo (aluno/professor, gabarito e estatísticas).
+- `app/student-answers/*`: Páginas de revisão de respostas.
+- `app/login` e `app/register`: Autenticação.
+- `components/*`: UI de quiz, diálogos (adicionar/remover), menu, etc.
+- `lib/api.ts`: utilitários de base da API.
+- `docs-json.json`: OpenAPI da API alvo.
 
-## Observações
+## Notas
 
-- Defina `NEXT_PUBLIC_API_BASE_URL` no ambiente (dev e produção). O app não usa mais Open Trivia DB nem a rota `/api/quiz` interna.
-- O cookie de token não é HttpOnly (adequado para MVP). Para produção, prefira fluxo com cookie HttpOnly + rotas server‑side intermediárias.
-
-## Ideias pós‑MVP
-
-- Edição de pergunta/módulo; painel de desempenho (professor).
-- Melhorias de acessibilidade e estados de carregamento.
+- O cookie `access_token` não é HttpOnly (adequado para MVP). Em produção, prefira cookies HttpOnly e rotas intermediárias server-side.
+- O cadastro de professor foi removido da UI; a role de professor é inferida via claim no JWT (`isTeacher`).

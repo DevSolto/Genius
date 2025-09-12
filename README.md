@@ -1,44 +1,44 @@
 # Quiz de Inglês (Frontend)
 
-Um frontend simples em Next.js para um app de quiz, pensado para a disciplina de inglês. Por padrão consome a API pública Open Trivia DB, mas você pode apontar para uma API externa própria via variável de ambiente.
+Frontend em Next.js para um app de quiz (alunos e professores) integrado a uma API própria. O app usa JWT em cookie para autenticação e consome endpoints REST documentados em `docs-json.json`.
 
 ## Como rodar
 
-1. Copie `.env.example` para `.env.local` e ajuste se quiser usar uma API própria:
-   - `QUIZ_API_URL` (opcional): URL base que retorne perguntas. Se não definido, usa Open Trivia DB.
-2. Instale dependências e rode o dev server:
+1. Copie `.env.example` para `.env.local` e ajuste:
+   - `NEXT_PUBLIC_API_BASE_URL`: URL base da sua API (ex.: `http://localhost:3333`).
+2. Instale dependências e rode o servidor de desenvolvimento:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Acesse em `http://localhost:3000`.
+Acesse `http://localhost:3000`.
 
-## Endpoints
+## Fluxos principais
 
-- `GET /api/quiz?amount=10&difficulty=easy&category=17&type=multiple`
-  - Por padrão faz proxy para `https://opentdb.com/api.php`.
-  - Se `QUIZ_API_URL` estiver definido, repassa os mesmos parâmetros para sua API.
-  - Se a sua API já devolver `{ questions: QuizQuestion[] }`, o app usará diretamente. Caso contrário, tenta mapear como se fosse o formato do Open Trivia DB.
+- Autenticação: `/login` e `/register` consomem `POST /auth/login` e `POST /auth/register/...`. O token JWT vai para o cookie `access_token` (não‑HttpOnly, uso apenas demo) e o `middleware.ts` protege rotas privadas.
+- Módulos (Home `/`): lista módulos via `GET /modules`; professor pode criar módulos (UI) e ver contagem de perguntas.
+- Perguntas do módulo: página `/modules/[id]`.
+  - Professor: vê perguntas com gabarito, cria e exclui perguntas (`POST /questions`, `DELETE /questions/:id`).
+  - Aluno: joga o quiz com feedback; ao concluir, envia respostas para `POST /student-answers/module/:moduleId`.
+- Respostas do aluno: `/student-answers/me` e `/student-answers/module/[moduleId]` (consulta gabarito quando permitido ou faz fallback para lista sem gabarito).
 
 ## Estrutura
 
-- `app/page.tsx`: Tela principal do quiz (seletor de parâmetros, perguntas, pontuação).
-- `app/api/quiz/route.ts`: Rota server-side que busca as perguntas na API externa/OpenTDB.
-- `components/QuestionCard.tsx`: Cartão de pergunta com UI das alternativas.
-- `lib/quiz.ts`: Tipos e utilitários (shuffle e decode de HTML entities).
-- `app/globals.css`: Estilos globais simples.
+- `app/page.tsx`: Home com grid de módulos.
+- `app/modules/[id]/page.tsx`: Página do módulo (professor/aluno).
+- `app/student-answers/*`: Páginas para visualizar respostas.
+- `components/*`: UI de perguntas, diálogos de adicionar/remoção, player do quiz, grid de módulos e menu do usuário.
+- `lib/api.ts`: Utilitários para base da API.
+- `docs-json.json`: Esquema OpenAPI da API alvo.
 
-## Notas
+## Observações
 
-- O UI decodifica entidades HTML da OpenTDB para exibir corretamente acentos e símbolos.
-- Evitamos CORS no browser usando a rota `/api/quiz` no servidor Next.
-- Você pode iniciar com configurações padrão (qualquer dificuldade/categoria) e ajustar na UI.
+- Defina `NEXT_PUBLIC_API_BASE_URL` no ambiente (dev e produção). O app não usa mais Open Trivia DB nem a rota `/api/quiz` interna.
+- O cookie de token não é HttpOnly (adequado para MVP). Para produção, prefira fluxo com cookie HttpOnly + rotas server‑side intermediárias.
 
-## Próximos passos (ideias)
+## Ideias pós‑MVP
 
-- Adicionar tela de resultados com resumo das perguntas certas/erradas.
-- Suporte a categorias nomeadas (listar e escolher pelo nome ao invés do ID).
-- Persistir progresso/pontuação no `localStorage`.
-- Internacionalização da UI (pt-BR/en-US).
+- Edição de pergunta/módulo; painel de desempenho (professor).
+- Melhorias de acessibilidade e estados de carregamento.

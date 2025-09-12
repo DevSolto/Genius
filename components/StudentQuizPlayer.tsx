@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -17,39 +17,31 @@ export default function StudentQuizPlayer({
 }) {
   const router = useRouter();
   const [idx, setIdx] = useState(0);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [answered, setAnswered] = useState(false);
-  const [score, setScore] = useState(0);
-  const [done, setDone] = useState(false);
+  // Sem tela de resultado/score; apenas envio e redirecionamento
   const [submitting, setSubmitting] = useState(false);
   const [choices, setChoices] = useState<Record<string, string>>({});
 
   const total = questions.length;
   const q = questions[idx];
-  const progressPct = total > 0 ? Math.round((idx / total) * 100) : 0;
-
-  const correctOptionId = useMemo(() => {
-    return q?.options.find((o) => o.isCorrect)?.id;
-  }, [q]);
+  const answeredCount = Object.keys(choices).length;
+  const progressPct = total > 0 ? Math.round((answeredCount / total) * 100) : 0;
 
   function handleSelect(optionId: string) {
-    if (!q || answered) return;
-    setSelected(optionId);
-    setAnswered(true);
+    if (!q) return;
     setChoices((prev) => ({ ...prev, [q.id]: optionId }));
-    const isRight = optionId === correctOptionId;
-    if (isRight) setScore((s) => s + 1);
-    // Avança após breve pausa
-    setTimeout(() => {
-      const next = idx + 1;
-      if (next < total) {
-        setIdx(next);
-        setSelected(null);
-        setAnswered(false);
-      } else {
-        setDone(true);
-      }
-    }, 1200);
+  }
+
+  function goPrev() {
+    setIdx((i) => Math.max(0, i - 1));
+  }
+
+  function goNext() {
+    setIdx((i) => Math.min(total - 1, i + 1));
+  }
+
+  async function finishQuiz() {
+    // Envia respostas e redireciona para a página do módulo
+    await submitAnswers();
   }
 
   async function submitAnswers() {
@@ -71,7 +63,7 @@ export default function StudentQuizPlayer({
         body: JSON.stringify(payload),
       });
       toast.success("Respostas registradas");
-      router.replace("/");
+      router.replace(`/student-answers/module/${moduleId}`);
     } catch (e: any) {
       // feedback não bloqueante
       toast.error(e?.message || "Falha ao registrar respostas (não bloqueia)");
@@ -84,21 +76,7 @@ export default function StudentQuizPlayer({
     return <p className="text-sm text-muted-foreground">Nenhuma pergunta disponível.</p>;
   }
 
-  if (done) {
-    return (
-      <div className="space-y-4 flex flex-col justify-center items-center">
-        <div className="rounded-md border bg-card text-card-foreground p-4">
-          <h3 className="text-lg font-semibold">Quiz finalizado!</h3>
-          <p className="text-sm text-muted-foreground">Você acertou {score} de {total}.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button onClick={submitAnswers} disabled={submitting}>
-            {submitting ? "Enviando..." : "Finalizar"}
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  // Sem tela de resultado intermediária
 
   return (
     <div className="flex-1 flex flex-col justify-between gap-10">
@@ -109,34 +87,42 @@ export default function StudentQuizPlayer({
         {q.options.map((op) => {
           const base = "rounded-md border px-4 py-3 text-sm cursor-pointer select-none";
           const neutral = "bg-white text-card-foreground hover:bg-accent";
-          const ok = "border-emerald-600 bg-emerald-50 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-200";
-          const wrong = "border-rose-600 bg-rose-50 text-rose-900 dark:border-rose-600 dark:bg-rose-950/40 dark:text-rose-200";
-          let cls = base + " " + neutral;
-          if (answered) {
-            const isSelected = selected === op.id;
-            const isRight = op.id === correctOptionId;
-            if (isRight) cls = base + " " + ok;
-            else if (isSelected) cls = base + " " + wrong;
-          }
+          const selectedCls = "ring-2 ring-primary bg-accent";
+          const isSelected = choices[q.id] === op.id;
+          const cls = base + " " + neutral + (isSelected ? ` ${selectedCls}` : "");
           return (
             <button
               key={op.id}
               className={cls}
               onClick={() => handleSelect(op.id)}
-              disabled={answered}
             >
               {op.text}
             </button>
           );
         })}
       </div>
-      <div className="flex flex-col items-center justify-center w-full gap-2">
-        <p className="text-sm text-muted-foreground">Pergunta {idx + 1} de {total}</p>
+      <div className="flex flex-col items-center justify-center w-full gap-3">
+        <div className="flex items-center justify-between w-full">
+          <Button variant="outline" onClick={goPrev} disabled={idx === 0}>
+            ← Anterior
+          </Button>
+          <div className="text-sm text-muted-foreground">
+            Pergunta {idx + 1} de {total}
+          </div>
+          <Button variant="outline" onClick={goNext} disabled={idx === total - 1}>
+            Próxima →
+          </Button>
+        </div>
         <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
           <div
             className="h-full bg-primary transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
+        </div>
+        <div className="w-full flex items-center justify-end">
+          <Button onClick={finishQuiz} disabled={answeredCount < total}>
+            Finalizar
+          </Button>
         </div>
       </div>
     </div>

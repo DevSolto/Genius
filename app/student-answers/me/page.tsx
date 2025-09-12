@@ -51,6 +51,7 @@ async function fetchMyAnswers(): Promise<StudentAnswerItem[]> {
 
 export default async function Page() {
   const items = await fetchMyAnswers();
+  
 
   return (
     <div className="container py-10">
@@ -102,4 +103,3 @@ export default async function Page() {
     </div>
   );
 }
-

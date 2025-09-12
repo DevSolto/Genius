@@ -22,6 +22,8 @@ export default function ModuleGrid({ modules, isProfessor }: { modules: Module[]
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [navigatingId, setNavigatingId] = useState<number | null>(null);
   const colors = [
     "from-emerald-500 to-emerald-600",
     "from-sky-500 to-sky-600",
@@ -38,6 +40,7 @@ export default function ModuleGrid({ modules, isProfessor }: { modules: Module[]
       return;
     }
     try {
+      setCreating(true);
       const token = typeof document !== "undefined"
         ? document.cookie.split(";").map(s => s.trim()).find(c => c.startsWith("access_token="))?.split("=")[1]
         : undefined;
@@ -56,14 +59,78 @@ export default function ModuleGrid({ modules, isProfessor }: { modules: Module[]
       router.refresh();
     } catch (e: any) {
       toast.error(e?.message || "Erro ao criar módulo");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function goToModule(id: number) {
+    setNavigatingId(id);
+    if (isProfessor) {
+      router.push(`/modules/${id}`);
+      return;
+    }
+    try {
+      const token = typeof document !== "undefined"
+        ? document.cookie.split(";").map(s => s.trim()).find(c => c.startsWith("access_token"))?.split("=")[1]
+        : undefined;
+      const base = process.env.NEXT_PUBLIC_API_BASE_URL || "";
+      if (!base || !token) {
+        router.push(`/modules/${id}`);
+        return;
+      }
+      const apiBase = base.replace(/\/$/, "");
+      const qUrl = new URL(`${apiBase}/questions/module/${id}`);
+      qUrl.searchParams.set("page", "1");
+      qUrl.searchParams.set("limit", "100");
+      const [qRes, aRes] = await Promise.all([
+        fetch(qUrl.toString(), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${apiBase}/student-answers/me`, { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      if (!qRes.ok || !aRes.ok) {
+        router.push(`/modules/${id}`);
+        return;
+      }
+      const qData = await qRes.json();
+      const questions: any[] = Array.isArray(qData)
+        ? qData
+        : Array.isArray(qData?.items)
+          ? qData.items
+          : Array.isArray(qData?.data)
+            ? qData.data
+            : [];
+      const questionIds = new Set<string>(questions.map((q: any) => String(q.id)));
+      const aData = await aRes.json();
+      const answers: any[] = Array.isArray(aData)
+        ? aData
+        : Array.isArray(aData?.items)
+          ? aData.items
+          : Array.isArray(aData?.data)
+            ? aData.data
+            : [];
+      const hasAny = answers.some((it: any) => {
+        const qId = String(it?.question?.id ?? it?.questionId ?? "");
+        return qId && questionIds.has(qId);
+      });
+      router.push(hasAny ? `/student-answers/module/${id}` : `/modules/${id}`);
+    } catch {
+      router.push(`/modules/${id}`);
+    } finally {
+      setNavigatingId(null);
     }
   }
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-center justify-center">
       {modules.map((m, i) => (
-        <Link key={m.id} href={`/modules/${m.id}`} className="group">
-          <div className="hover:shadow-lg rounded-xl overflow-hidden border bg-card text-card-foreground shadow">
+        <button
+          key={m.id}
+          onClick={() => goToModule(m.id)}
+          className="group text-left p-0 disabled:opacity-60"
+          disabled={navigatingId === m.id}
+          aria-busy={navigatingId === m.id}
+        >
+          <div className="w-full hover:shadow-lg rounded-xl overflow-hidden border bg-card text-card-foreground shadow">
             <div className={`h-20 bg-gradient-to-br ${colors[i % colors.length]}`} />
             <div className="p-4">
               <h3 className="text-lg font-semibold group-hover:underline underline-offset-4">{m.title}</h3>
@@ -79,7 +146,7 @@ export default function ModuleGrid({ modules, isProfessor }: { modules: Module[]
               </p>
             </div>
           </div>
-        </Link>
+        </button>
       ))}
 
       {isProfessor && (
@@ -100,11 +167,11 @@ export default function ModuleGrid({ modules, isProfessor }: { modules: Module[]
             </DialogHeader>
             <div className="space-y-2">
               <label className="text-sm font-medium" htmlFor="module-title">Título</label>
-              <Input id="module-title" placeholder="Ex.: Simple Present" value={title} onChange={e => setTitle(e.target.value)} />
+              <Input id="module-title" placeholder="Ex.: Simple Present" value={title} onChange={e => setTitle(e.target.value)} disabled={creating} />
             </div>
             <DialogFooter>
-              <Button type="button" onClick={() => setOpen(false)} variant="outline">Cancelar</Button>
-              <Button type="button" onClick={createModule}>Criar</Button>
+              <Button type="button" onClick={() => setOpen(false)} variant="outline" disabled={creating}>Cancelar</Button>
+              <Button type="button" onClick={createModule} disabled={creating}>{creating ? "Criando..." : "Criar"}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

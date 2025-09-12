@@ -17,7 +17,6 @@ const schema = z.object({
   name: z.string().min(1, { message: "Informe seu nome." }),
   email: z.string().email({ message: "Informe um e-mail válido." }),
   password: z.string().min(8, { message: "Senha deve ter ao menos 8 caracteres." }),
-  isProfessor: z.boolean(),
 });
 
 export default function RegisterPage() {
@@ -28,17 +27,14 @@ export default function RegisterPage() {
 
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", password: "", isProfessor: false },
+    defaultValues: { name: "", email: "", password: "" },
   });
 
   async function onSubmit(values: z.infer<typeof schema>) {
     setMessage(null);
     setError(null);
     const base = getApiBase();
-    const endpoint = values.isProfessor
-      ? "/auth/register/admin/professor/create"
-      : "/auth/register/student";
-    const url = joinApi(base, endpoint);
+    const url = joinApi(base, "/auth/register/student");
 
     try {
       setLoading(true);
@@ -141,11 +137,6 @@ export default function RegisterPage() {
                     </FormItem>
                   )}
                 />
-
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" className="h-4 w-4" {...form.register("isProfessor")} />
-                  Sou professor
-                </label>
               </div>
               <Button type="submit" disabled={loading} className="w-full">
                 {loading ? "Criando conta..." : "Registrar"}

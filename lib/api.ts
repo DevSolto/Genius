@@ -5,7 +5,13 @@ export function joinApi(base: string | undefined, path: string) {
 }
 
 export function getApiBase() {
-  return process.env.NEXT_PUBLIC_API_BASE_URL || "";
+  const envBase = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+  if (envBase && envBase.trim()) {
+    return envBase;
+  }
+
+  return "/api/mock";
 }
 
 export function getBrowserAccessToken(): string | undefined {

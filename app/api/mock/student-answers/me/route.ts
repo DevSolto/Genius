@@ -23,17 +23,25 @@ function normalizeQuestion(question: ReturnType<typeof getQuestionById>) {
 }
 
 export async function GET(req: NextRequest) {
+  console.info("[StudentAnswers][API][Me] Requisição recebida.");
   const auth = requireAuth(req);
   if ("response" in auth) {
+    console.warn("[StudentAnswers][API][Me] Requisição sem autenticação válida.");
     return auth.response;
   }
 
   const studentId = Number.parseInt(String(auth.user.sub), 10);
   if (!Number.isFinite(studentId)) {
+    console.error("[StudentAnswers][API][Me] ID do estudante inválido.", { sub: auth.user.sub });
     return Response.json({ message: "Usuário inválido." }, { status: 400 });
   }
 
   const answers = getStudentAnswersByStudent(studentId);
+
+  console.info("[StudentAnswers][API][Me] Respostas recuperadas.", {
+    studentId,
+    quantidadeRespostas: answers.length,
+  });
 
   const items = answers
     .map((answer) => {
@@ -54,6 +62,11 @@ export async function GET(req: NextRequest) {
       };
     })
     .filter((value): value is NonNullable<typeof value> => value !== null);
+
+  console.info("[StudentAnswers][API][Me] Normalização concluída.", {
+    studentId,
+    quantidadeRespostas: items.length,
+  });
 
   return Response.json(items);
 }

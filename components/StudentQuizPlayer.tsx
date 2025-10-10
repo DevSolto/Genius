@@ -29,45 +29,74 @@ export default function StudentQuizPlayer({
 
   function handleSelect(optionId: string) {
     if (!q) return;
+    console.info("[Quiz][Player] Alternativa selecionada.", {
+      questionId: q.id,
+      optionId,
+    });
     setChoices((prev) => ({ ...prev, [q.id]: optionId }));
   }
 
   function goPrev() {
+    console.info("[Quiz][Player] Navegando para pergunta anterior.");
     setIdx((i) => Math.max(0, i - 1));
   }
 
   function goNext() {
+    console.info("[Quiz][Player] Navegando para próxima pergunta.");
     setIdx((i) => Math.min(total - 1, i + 1));
   }
 
   async function finishQuiz() {
+    console.info("[Quiz][Player] Finalização solicitada.", {
+      answeredCount,
+      total,
+    });
     // Envia respostas e redireciona para a página do módulo
     await submitAnswers();
   }
 
   async function submitAnswers() {
+    console.info("[Quiz][Player] Iniciando envio de respostas.", {
+      moduleId,
+      quantidadeRespostas: Object.keys(choices).length,
+    });
     try {
       setSubmitting(true);
       const token = getBrowserAccessToken();
       const base = getApiBase();
-      if (!base || !token) return; // silencioso
+      if (!base || !token) {
+        console.warn("[Quiz][Player] Base de API ou token ausentes. Não foi possível enviar respostas.");
+        return;
+      }
       const url = joinApi(base, `/student-answers/module/${moduleId}`);
       // Monta respostas reais a partir das escolhas do aluno
       const payload: Array<{ questionId: string; optionId: string }> = Object.entries(choices).map(
         ([questionId, optionId]) => ({ questionId, optionId })
       );
+      console.info("[Quiz][Player] Enviando payload de respostas.", {
+        moduleId,
+        quantidadeRespostas: payload.length,
+      });
       await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(payload),
       });
+      console.info("[Quiz][Player] Respostas enviadas com sucesso.", {
+        moduleId,
+      });
       toast.success("Respostas registradas");
       router.replace(`/student-answers/module/${moduleId}`);
     } catch (e: any) {
       // feedback não bloqueante
+      console.error("[Quiz][Player] Falha ao enviar respostas.", {
+        moduleId,
+        error: e,
+      });
       toast.error(e?.message || "Falha ao registrar respostas (não bloqueia)");
     } finally {
       setSubmitting(false);
+      console.info("[Quiz][Player] Finalização do envio de respostas.");
     }
   }
 

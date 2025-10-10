@@ -22,24 +22,32 @@ function parsePositiveInt(value: string | null, fallback: number): number {
 }
 
 export async function GET(req: NextRequest, context: { params: { moduleId: string } }) {
+  console.info("[Questions][ListByModule] Requisição recebida.");
   const token = extractBearerToken(req);
   if (!token) {
+    console.warn("[Questions][ListByModule] Token não informado na requisição.");
     return Response.json({ message: "Token não informado." }, { status: 401 });
   }
 
   try {
     verifyToken(token);
+    console.info("[Questions][ListByModule] Token validado com sucesso.");
   } catch (error) {
+    console.warn("[Questions][ListByModule] Token inválido.", { error });
     return Response.json({ message: "Token inválido." }, { status: 403 });
   }
 
   const moduleId = Number.parseInt(String(context.params.moduleId), 10);
   if (!Number.isFinite(moduleId)) {
+    console.warn("[Questions][ListByModule] Módulo inválido informado.", {
+      moduleId: context.params.moduleId,
+    });
     return Response.json({ message: "Módulo inválido." }, { status: 400 });
   }
 
   const module = getModuleById(moduleId);
   if (!module) {
+    console.warn("[Questions][ListByModule] Módulo não encontrado.", { moduleId });
     return Response.json({ message: "Módulo não encontrado." }, { status: 404 });
   }
 
@@ -55,6 +63,11 @@ export async function GET(req: NextRequest, context: { params: { moduleId: strin
       text: option.text,
     })),
   }));
+
+  console.info("[Questions][ListByModule] Perguntas recuperadas com sucesso.", {
+    moduleId,
+    quantidadePerguntas: questions.length,
+  });
 
   return Response.json({
     items: questions,

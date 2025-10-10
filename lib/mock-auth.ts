@@ -56,6 +56,7 @@ export function requireAuth(req: Request): RequireAuthResult {
   const token = extractBearerToken(req);
 
   if (!token) {
+    console.warn("[Auth][Middleware] Token de autenticação ausente na requisição.");
     return {
       response: Response.json(
         { message: "Token de autenticação não informado." },
@@ -66,6 +67,7 @@ export function requireAuth(req: Request): RequireAuthResult {
 
   try {
     const user = verifyToken(token);
+    console.info("[Auth][Middleware] Token validado com sucesso.", { sub: user.sub });
     return { user, token };
   } catch (error) {
     const message =
@@ -73,6 +75,7 @@ export function requireAuth(req: Request): RequireAuthResult {
         ? "Token expirado."
         : "Token inválido.";
 
+    console.warn("[Auth][Middleware] Falha na validação do token.", { error });
     return {
       response: Response.json({ message }, { status: 403 }),
     };

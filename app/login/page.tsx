@@ -42,6 +42,7 @@ function LoginFormInner({ next }: { next: string }) {
   }, [router, next]);
 
   async function onSubmit(values: z.infer<typeof schema>) {
+    console.info("[Auth][Login][UI] Submissão iniciada.", { email: values.email });
     setError(null);
     setSuccess(null);
     const base = getApiBase();
@@ -49,12 +50,16 @@ function LoginFormInner({ next }: { next: string }) {
 
     try {
       setLoading(true);
+      console.info("[Auth][Login][UI] Enviando requisição de login para API.");
       const r = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
       });
       if (!r.ok) {
+        console.warn("[Auth][Login][UI] Resposta não OK recebida da API.", {
+          status: r.status,
+        });
         const text = await r.text();
         throw new Error(text || `Falha no login (${r.status})`);
       }
@@ -71,12 +76,18 @@ function LoginFormInner({ next }: { next: string }) {
 
       setSuccess("Login realizado com sucesso. Redirecionando...");
       toast.success("Login realizado com sucesso");
+      console.info("[Auth][Login][UI] Login concluído com sucesso. Redirecionando usuário.");
       router.replace(next);
     } catch (e: any) {
       setError(e?.message || "Erro inesperado ao autenticar");
       toast.error(e?.message || "Erro inesperado ao autenticar");
+      console.error("[Auth][Login][UI] Falha ao realizar login.", {
+        email: values.email,
+        error: e,
+      });
     } finally {
       setLoading(false);
+      console.info("[Auth][Login][UI] Submissão finalizada.", { email: values.email });
     }
   }
 

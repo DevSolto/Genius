@@ -11,41 +11,55 @@ function extractBearerToken(req: Request): string | undefined {
 }
 
 export async function POST(req: Request) {
+  console.info("[Questions][Create] Requisição de criação de pergunta recebida.");
   const token = extractBearerToken(req);
   if (!token) {
+    console.warn("[Questions][Create] Token não informado na requisição.");
     return Response.json({ message: "Token não informado." }, { status: 401 });
   }
 
   let payload;
   try {
     payload = verifyToken(token);
+    console.info("[Questions][Create] Token validado com sucesso.", {
+      userId: payload.sub,
+    });
   } catch (error) {
+    console.warn("[Questions][Create] Token inválido.", { error });
     return Response.json({ message: "Token inválido." }, { status: 403 });
   }
 
   if (!payload.isTeacher) {
+    console.warn("[Questions][Create] Usuário não autorizado tentou criar pergunta.", {
+      userId: payload.sub,
+    });
     return Response.json({ message: "Apenas professores podem cadastrar perguntas." }, { status: 403 });
   }
 
   let body: any;
   try {
     body = await req.json();
+    console.info("[Questions][Create] Payload JSON parseado com sucesso.");
   } catch (error) {
+    console.warn("[Questions][Create] Falha ao interpretar JSON do payload.");
     return Response.json({ message: "JSON inválido." }, { status: 400 });
   }
 
   const text = typeof body?.text === "string" ? body.text.trim() : "";
   if (!text) {
+    console.warn("[Questions][Create] Texto da pergunta ausente ou vazio.");
     return Response.json({ message: "Texto da pergunta é obrigatório." }, { status: 400 });
   }
 
   const moduleId = Number.parseInt(String(body?.moduleId), 10);
   if (!Number.isFinite(moduleId)) {
+    console.warn("[Questions][Create] Módulo inválido informado.", { moduleId: body?.moduleId });
     return Response.json({ message: "Módulo inválido." }, { status: 400 });
   }
 
   const module = getModuleById(moduleId);
   if (!module) {
+    console.warn("[Questions][Create] Módulo não encontrado.", { moduleId });
     return Response.json({ message: "Módulo não encontrado." }, { status: 404 });
   }
 
@@ -56,11 +70,15 @@ export async function POST(req: Request) {
     .map((optionText: string, index: number) => ({ text: optionText, isCorrect: index === 0 }));
 
   if (preparedOptions.length === 0) {
+    console.warn("[Questions][Create] Nenhuma alternativa válida informada.");
     return Response.json({ message: "Informe ao menos uma alternativa válida." }, { status: 400 });
   }
 
   const creatorId = Number.parseInt(String(payload.sub), 10);
   if (!Number.isFinite(creatorId)) {
+    console.error("[Questions][Create] ID do usuário criador inválido.", {
+      sub: payload.sub,
+    });
     return Response.json({ message: "Usuário inválido." }, { status: 400 });
   }
 
@@ -87,6 +105,7 @@ export async function POST(req: Request) {
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "Erro ao criar pergunta.";
+    console.error("[Questions][Create] Erro ao criar pergunta.", { error, moduleId, creatorId });
     return Response.json({ message }, { status: 400 });
   }
 }

@@ -31,6 +31,9 @@ export default function RegisterPage() {
   });
 
   async function onSubmit(values: z.infer<typeof schema>) {
+    console.info("[Auth][Register][UI] Submissão iniciada.", {
+      email: values.email,
+    });
     setMessage(null);
     setError(null);
     const base = getApiBase();
@@ -38,6 +41,7 @@ export default function RegisterPage() {
 
     try {
       setLoading(true);
+      console.info("[Auth][Register][UI] Enviando requisição de cadastro para API.");
       const r = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -45,6 +49,9 @@ export default function RegisterPage() {
       });
 
       if (!r.ok) {
+        console.warn("[Auth][Register][UI] Resposta não OK recebida no cadastro.", {
+          status: r.status,
+        });
         const text = await r.text();
         throw new Error(text || `Falha no registro (${r.status})`);
       }
@@ -52,15 +59,20 @@ export default function RegisterPage() {
       // Registro ok: realizar login automático e redirecionar para home
       setMessage("Conta criada! Entrando...");
       toast.success("Conta criada! Fazendo login...");
+      console.info("[Auth][Register][UI] Cadastro realizado. Iniciando login automático.");
 
       // Login automático com as mesmas credenciais
       const loginUrl = joinApi(base, "/auth/login");
+      console.info("[Auth][Register][UI] Enviando requisição de login automático.");
       const lr = await fetch(loginUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: values.email, password: values.password }),
       });
       if (!lr.ok) {
+        console.warn("[Auth][Register][UI] Falha na resposta do login automático.", {
+          status: lr.status,
+        });
         const text = await lr.text();
         throw new Error(text || `Conta criada, mas falha no login (${lr.status})`);
       }
@@ -76,12 +88,20 @@ export default function RegisterPage() {
 
       toast.success("Login realizado! Redirecionando...");
       form.reset();
+      console.info("[Auth][Register][UI] Login automático concluído. Redirecionando usuário.");
       router.replace("/");
     } catch (e: any) {
       setError(e?.message || "Erro inesperado ao registrar");
       toast.error(e?.message || "Erro inesperado ao registrar");
+      console.error("[Auth][Register][UI] Falha no fluxo de cadastro.", {
+        email: values.email,
+        error: e,
+      });
     } finally {
       setLoading(false);
+      console.info("[Auth][Register][UI] Submissão finalizada.", {
+        email: values.email,
+      });
     }
   }
 

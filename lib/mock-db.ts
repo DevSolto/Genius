@@ -303,6 +303,33 @@ export function getQuestionsByModule(moduleId: number): MockQuestion[] {
   return clone(questions.filter((q) => q.moduleId === moduleId));
 }
 
+export function getQuestionById(id: string): MockQuestion | undefined {
+  const question = questions.find((q) => q.id === id);
+  return question ? clone(question) : undefined;
+}
+
+export function deleteQuestion(id: string): MockQuestion | undefined {
+  const questionIndex = questions.findIndex((q) => q.id === id);
+  if (questionIndex === -1) {
+    return undefined;
+  }
+
+  const [removedQuestion] = questions.splice(questionIndex, 1);
+
+  const module = modules.find((m) => m.id === removedQuestion.moduleId);
+  if (module) {
+    module.questionIds = module.questionIds.filter((questionId) => questionId !== id);
+  }
+
+  for (let i = studentAnswers.length - 1; i >= 0; i -= 1) {
+    if (studentAnswers[i].questionId === id) {
+      studentAnswers.splice(i, 1);
+    }
+  }
+
+  return clone(removedQuestion);
+}
+
 export function getStudentAnswersByStudent(studentId: number): MockStudentAnswer[] {
   return clone(studentAnswers.filter((ans) => ans.studentId === studentId));
 }

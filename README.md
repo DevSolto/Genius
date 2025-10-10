@@ -29,7 +29,7 @@ Aplicação web para prática de inglês por módulos. Professores administram m
 
 1) Configure o ambiente
 - Copie `.env.example` para `.env.local` e ajuste:
-  - `NEXT_PUBLIC_API_BASE_URL` (ex.: `http://localhost:3333` ou URL de produção)
+  - `NEXT_PUBLIC_API_BASE_URL` (ex.: `http://localhost:3333` ou URL de produção). Caso precise de um backend rápido sem a API oficial, defina `http://localhost:3000/api/mock` para usar o mock interno do Next.js.
 
 2) Instale e rode
 - Com npm:
@@ -61,6 +61,12 @@ Acesse `http://localhost:3000`.
   - `POST /questions`, `DELETE /questions/:id`
   - `POST /student-answers/module/:moduleId`, `GET /student-answers/me`
   - Endpoint de estatísticas por pergunta pode variar; o frontend tenta opções comuns (ver `app/modules/[id]/page.tsx`).
+
+## Backend mock interno
+
+- O projeto expõe um backend mock em `/api/mock`, acessível quando a aplicação Next.js está rodando localmente.
+- Para ativar o fallback, defina `NEXT_PUBLIC_API_BASE_URL=http://localhost:3000/api/mock` (em `.env.local`, `.env` ou variável de ambiente equivalente) e reinicie o servidor de desenvolvimento.
+- Use essa opção apenas para desenvolvimento: o mock não persiste dados entre reinícios do servidor e pode não cobrir cenários avançados (ex.: estatísticas agregadas ou múltiplos usuários simultâneos).
 
 ## Estrutura do projeto
 

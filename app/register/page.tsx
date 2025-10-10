@@ -16,7 +16,10 @@ import { toast } from "sonner";
 const schema = z.object({
   name: z.string().min(1, { message: "Informe seu nome." }),
   email: z.string().email({ message: "Informe um e-mail válido." }),
-  password: z.string().min(8, { message: "Senha deve ter ao menos 8 caracteres." }),
+  password: z
+    .string()
+    .min(8, { message: "Senha deve ter ao menos 8 caracteres." }),
+  role: z.enum(["student", "professor"]),
 });
 
 export default function RegisterPage() {
@@ -27,17 +30,22 @@ export default function RegisterPage() {
 
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", password: "" },
+    defaultValues: { name: "", email: "", password: "", role: "student" },
   });
 
   async function onSubmit(values: z.infer<typeof schema>) {
     console.info("[Auth][Register][UI] Submissão iniciada.", {
       email: values.email,
+      role: values.role,
     });
     setMessage(null);
     setError(null);
     const base = getApiBase();
-    const url = joinApi(base, "/auth/register/student");
+    const registerPath =
+      values.role === "professor"
+        ? "/auth/register/admin/professor/create"
+        : "/auth/register/student";
+    const url = joinApi(base, registerPath);
 
     try {
       setLoading(true);
@@ -57,9 +65,22 @@ export default function RegisterPage() {
       }
 
       // Registro ok: realizar login automático e redirecionar para home
-      setMessage("Conta criada! Entrando...");
-      toast.success("Conta criada! Fazendo login...");
-      console.info("[Auth][Register][UI] Cadastro realizado. Iniciando login automático.");
+      const successMessage =
+        values.role === "professor"
+          ? "Conta de professor criada! Entrando..."
+          : "Conta criada! Entrando...";
+      const loginToastMessage =
+        values.role === "professor"
+          ? "Conta de professor criada! Fazendo login..."
+          : "Conta criada! Fazendo login...";
+      setMessage(successMessage);
+      toast.success(loginToastMessage);
+      console.info(
+        "[Auth][Register][UI] Cadastro realizado. Iniciando login automático.",
+        {
+          role: values.role,
+        },
+      );
 
       // Login automático com as mesmas credenciais
       const loginUrl = joinApi(base, "/auth/login");
@@ -101,6 +122,7 @@ export default function RegisterPage() {
       setLoading(false);
       console.info("[Auth][Register][UI] Submissão finalizada.", {
         email: values.email,
+        role: values.role,
       });
     }
   }
@@ -110,7 +132,10 @@ export default function RegisterPage() {
       <Card>
         <CardHeader>
           <CardTitle>Criar conta</CardTitle>
-          <CardDescription>Preencha seus dados para acessar o quiz</CardDescription>
+          <CardDescription>
+            Preencha seus dados e escolha se deseja criar uma conta de aluno ou
+            de professor.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {/* Alerts substituídos por toasts via Sonner */}
@@ -118,6 +143,44 @@ export default function RegisterPage() {
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <div className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="role"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Tipo de conta</FormLabel>
+                      <FormControl>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <Button
+                            type="button"
+                            variant={
+                              field.value === "student" ? "default" : "outline"
+                            }
+                            onClick={() => field.onChange("student")}
+                            onBlur={field.onBlur}
+                            disabled={loading}
+                          >
+                            Sou aluno(a)
+                          </Button>
+                          <Button
+                            type="button"
+                            variant={
+                              field.value === "professor"
+                                ? "default"
+                                : "outline"
+                            }
+                            onClick={() => field.onChange("professor")}
+                            onBlur={field.onBlur}
+                            disabled={loading}
+                          >
+                            Sou professor(a)
+                          </Button>
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <FormField
                   control={form.control}
                   name="name"

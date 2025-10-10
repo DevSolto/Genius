@@ -29,7 +29,7 @@ Aplicação web para prática de inglês por módulos. Professores administram m
 
 1) Configure o ambiente
 - Copie `.env.example` para `.env.local` e ajuste:
-  - `NEXT_PUBLIC_API_BASE_URL` (ex.: `http://localhost:3333` ou URL de produção). Caso precise de um backend rápido sem a API oficial, defina `http://localhost:3000/api/mock` para usar o mock interno do Next.js.
+  - `NEXT_PUBLIC_API_BASE_URL` (ex.: `http://localhost:3333` ou URL de produção). Para ativar o backend mock interno, use `http://localhost:3000/api/mock`.
 
 2) Instale e rode
 - Com npm:
@@ -62,11 +62,15 @@ Acesse `http://localhost:3000`.
   - `POST /student-answers/module/:moduleId`, `GET /student-answers/me`
   - Endpoint de estatísticas por pergunta pode variar; o frontend tenta opções comuns (ver `app/modules/[id]/page.tsx`).
 
-## Backend mock interno
+### Fallback de API mock interna
 
-- O projeto expõe um backend mock em `/api/mock`, acessível quando a aplicação Next.js está rodando localmente.
-- Para ativar o fallback, defina `NEXT_PUBLIC_API_BASE_URL=http://localhost:3000/api/mock` (em `.env.local`, `.env` ou variável de ambiente equivalente) e reinicie o servidor de desenvolvimento.
-- Use essa opção apenas para desenvolvimento: o mock não persiste dados entre reinícios do servidor e pode não cobrir cenários avançados (ex.: estatísticas agregadas ou múltiplos usuários simultâneos).
+- Quando `NEXT_PUBLIC_API_BASE_URL` aponta para `http://localhost:3000/api/mock`, o frontend usa um backend mock servido pelo próprio Next.js. Isso permite explorar a UI sem depender da API oficial.
+- Como ativar:
+  1. Defina `NEXT_PUBLIC_API_BASE_URL=http://localhost:3000/api/mock` no `.env.local` (ou `.env`).
+  2. Rode `pnpm dev` (ou `npm run dev`). O mock responde pelas rotas `http://localhost:3000/api/mock/*`.
+- Limitações conhecidas:
+  - Conteúdo e autenticação são simulados; não há persistência real nem integração com banco de dados.
+  - O comportamento pode divergir da API oficial (status e payloads simplificados). Use apenas para prototipagem/local.
 
 ## Estrutura do projeto
 

@@ -67,7 +67,11 @@ export default function ModuleGrid({ modules, isProfessor }: { modules: Module[]
   async function goToModule(id: number) {
     setNavigatingId(id);
     if (isProfessor) {
-      router.push(`/modules/${id}`);
+      try {
+        router.push(`/modules/${id}`);
+      } finally {
+        setNavigatingId(null);
+      }
       return;
     }
     try {

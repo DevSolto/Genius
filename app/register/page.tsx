@@ -19,9 +19,7 @@ const schema = z.object({
   password: z
     .string()
     .min(8, { message: "Senha deve ter ao menos 8 caracteres." }),
-  role: z.enum(["student", "professor"], {
-    required_error: "Selecione o tipo de conta.",
-  }),
+  role: z.enum(["student", "professor"]),
 });
 
 export default function RegisterPage() {

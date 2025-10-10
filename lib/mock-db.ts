@@ -40,6 +40,18 @@ export type MockStudentAnswer = {
   submittedAt: string;
 };
 
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+export function hashPassword(password: string): string {
+  return `$2b$10$${password}`;
+}
+
+export function verifyPassword(password: string, passwordHash: string): boolean {
+  return hashPassword(password) === passwordHash;
+}
+
 type CloneFunction = <T>(value: T) => T;
 
 const structuredCloneFn: CloneFunction | undefined =
@@ -89,9 +101,64 @@ export function getUsers(): MockUser[] {
   return clone(users);
 }
 
-export function findUserByEmail(email: string): MockUser | undefined {
-  const user = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+export function getUserById(id: number): MockUser | undefined {
+  const user = users.find((u) => u.id === id);
   return user ? clone(user) : undefined;
+}
+
+export function findUserByEmail(email: string): MockUser | undefined {
+  const normalized = normalizeEmail(email);
+  const user = users.find((u) => u.email.toLowerCase() === normalized);
+  return user ? clone(user) : undefined;
+}
+
+export function isEmailTaken(email: string): boolean {
+  const normalized = normalizeEmail(email);
+  return users.some((u) => u.email.toLowerCase() === normalized);
+}
+
+export function createUser({
+  name,
+  email,
+  password,
+  role,
+  isTeacher,
+}: {
+  name: string;
+  email: string;
+  password: string;
+  role: MockUser["role"];
+  isTeacher?: boolean;
+}): MockUser {
+  const trimmedName = name.trim();
+  const trimmedEmail = email.trim();
+  const normalizedEmail = normalizeEmail(email);
+
+  if (!trimmedName) {
+    throw new Error("Nome é obrigatório");
+  }
+
+  if (!trimmedEmail) {
+    throw new Error("E-mail é obrigatório");
+  }
+
+  if (isEmailTaken(normalizedEmail)) {
+    throw new Error("E-mail já cadastrado");
+  }
+
+  const user: MockUser = {
+    id: generateUserId(),
+    name: trimmedName,
+    email: trimmedEmail,
+    passwordHash: hashPassword(password),
+    role,
+    isTeacher: typeof isTeacher === "boolean" ? isTeacher : role === "professor",
+    createdAt: new Date().toISOString(),
+  };
+
+  users.push(user);
+
+  return clone(user);
 }
 
 export function addModule({
@@ -241,29 +308,23 @@ export function getStudentAnswersByStudent(studentId: number): MockStudentAnswer
 }
 
 (function bootstrap() {
-  const professorId = generateUserId();
-  const studentId = generateUserId();
+  const professor = createUser({
+    name: "Marina Souza",
+    email: "marina.professora@example.com",
+    password: "professor",
+    role: "professor",
+    isTeacher: true,
+  });
+  const student = createUser({
+    name: "Lucas Almeida",
+    email: "lucas.aluno@example.com",
+    password: "aluno",
+    role: "student",
+    isTeacher: false,
+  });
 
-  users.push(
-    {
-      id: professorId,
-      name: "Marina Souza",
-      email: "marina.professora@example.com",
-      passwordHash: "$2b$10$professor",
-      role: "professor",
-      isTeacher: true,
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: studentId,
-      name: "Lucas Almeida",
-      email: "lucas.aluno@example.com",
-      passwordHash: "$2b$10$aluno",
-      role: "student",
-      isTeacher: false,
-      createdAt: new Date().toISOString(),
-    },
-  );
+  const professorId = professor.id;
+  const studentId = student.id;
 
   const moduleSimplePresent = addModule({
     title: "Simple Present Essentials",

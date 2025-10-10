@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { getBrowserAccessToken, getApiBase, joinApi } from "@/lib/api";
 
 export default function DeleteQuestionButton({ id }: { id: string }) {
   const router = useRouter();
@@ -25,12 +26,10 @@ export default function DeleteQuestionButton({ id }: { id: string }) {
     if (loading) return;
     try {
       setLoading(true);
-      const token = typeof document !== "undefined"
-        ? document.cookie.split(";").map((s) => s.trim()).find((c) => c.startsWith("access_token="))?.split("=")[1]
-        : undefined;
-      const base = process.env.NEXT_PUBLIC_API_BASE_URL || "";
+      const token = getBrowserAccessToken();
+      const base = getApiBase();
       if (!base || !token) throw new Error("Sem conexão com API ou não autenticado");
-      const url = `${base.replace(/\/$/, "")}/questions/${id}`;
+      const url = joinApi(base, `/questions/${id}`);
       const r = await fetch(url, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },

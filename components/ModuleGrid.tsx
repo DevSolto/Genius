@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { getBrowserAccessToken, getApiBase, joinApi } from "@/lib/api";
 
 type Module = { id: number; title: string; questions?: unknown[]; questionCount?: number };
 
@@ -41,12 +42,10 @@ export default function ModuleGrid({ modules, isProfessor }: { modules: Module[]
     }
     try {
       setCreating(true);
-      const token = typeof document !== "undefined"
-        ? document.cookie.split(";").map(s => s.trim()).find(c => c.startsWith("access_token="))?.split("=")[1]
-        : undefined;
-      const base = process.env.NEXT_PUBLIC_API_BASE_URL || "";
+      const token = getBrowserAccessToken();
+      const base = getApiBase();
       if (!base || !token) throw new Error("Sem conexão com API ou não autenticado");
-      const url = `${base.replace(/\/$/, "")}/modules`;
+      const url = joinApi(base, "/modules");
       const r = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -71,21 +70,19 @@ export default function ModuleGrid({ modules, isProfessor }: { modules: Module[]
       return;
     }
     try {
-      const token = typeof document !== "undefined"
-        ? document.cookie.split(";").map(s => s.trim()).find(c => c.startsWith("access_token"))?.split("=")[1]
-        : undefined;
-      const base = process.env.NEXT_PUBLIC_API_BASE_URL || "";
+      const token = getBrowserAccessToken();
+      const base = getApiBase();
       if (!base || !token) {
         router.push(`/modules/${id}`);
         return;
       }
-      const apiBase = base.replace(/\/$/, "");
-      const qUrl = new URL(`${apiBase}/questions/module/${id}`);
+      const apiBase = base;
+      const qUrl = new URL(joinApi(apiBase, `/questions/module/${id}`));
       qUrl.searchParams.set("page", "1");
       qUrl.searchParams.set("limit", "100");
       const [qRes, aRes] = await Promise.all([
         fetch(qUrl.toString(), { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${apiBase}/student-answers/me`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(joinApi(apiBase, "/student-answers/me"), { headers: { Authorization: `Bearer ${token}` } }),
       ]);
       if (!qRes.ok || !aRes.ok) {
         router.push(`/modules/${id}`);

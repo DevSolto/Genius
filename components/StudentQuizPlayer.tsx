@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { getBrowserAccessToken, getApiBase, joinApi } from "@/lib/api";
 
 type AnswerOption = { id: string; text: string; isCorrect?: boolean };
 type Question = { id: string; text: string; options: AnswerOption[] };
@@ -47,12 +48,10 @@ export default function StudentQuizPlayer({
   async function submitAnswers() {
     try {
       setSubmitting(true);
-      const token = typeof document !== "undefined"
-        ? document.cookie.split(";").map((s) => s.trim()).find((c) => c.startsWith("access_token="))?.split("=")[1]
-        : undefined;
-      const base = process.env.NEXT_PUBLIC_API_BASE_URL || "";
+      const token = getBrowserAccessToken();
+      const base = getApiBase();
       if (!base || !token) return; // silencioso
-      const url = `${base.replace(/\/$/, "")}/student-answers/module/${moduleId}`;
+      const url = joinApi(base, `/student-answers/module/${moduleId}`);
       // Monta respostas reais a partir das escolhas do aluno
       const payload: Array<{ questionId: string; optionId: string }> = Object.entries(choices).map(
         ([questionId, optionId]) => ({ questionId, optionId })

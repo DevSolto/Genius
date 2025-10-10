@@ -18,6 +18,7 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { getBrowserAccessToken, getApiBase, joinApi } from "@/lib/api";
 
 export default function AddQuestionDialog({ moduleId }: { moduleId: number }) {
   const router = useRouter();
@@ -40,12 +41,10 @@ export default function AddQuestionDialog({ moduleId }: { moduleId: number }) {
     const all = [values.opt1, values.opt2, values.opt3, values.opt4].map((s) => s.trim());
     try {
       setLoading(true);
-      const token = typeof document !== "undefined"
-        ? document.cookie.split(";").map((s) => s.trim()).find((c) => c.startsWith("access_token="))?.split("=")[1]
-        : undefined;
-      const base = process.env.NEXT_PUBLIC_API_BASE_URL || "";
+      const token = getBrowserAccessToken();
+      const base = getApiBase();
       if (!base || !token) throw new Error("Sem conexão com API ou não autenticado");
-      const url = `${base.replace(/\/$/, "")}/questions`;
+      const url = joinApi(base, "/questions");
       const body = {
         text: values.title.trim(),
         moduleId: moduleId,

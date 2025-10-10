@@ -43,13 +43,16 @@ async function fetchModule(id: string): Promise<Module | null> {
   const base = getApiBase();
   if (!base || !token) return null;
   const url = joinApi(base, `/modules/${id}`);
+  console.info("[Modules][Page] Buscando dados do módulo.", { moduleId: id });
   try {
     const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
     if (!r.ok) return null;
     const data = await r.json();
     if (!data) return null;
+    console.info("[Modules][Page] Dados do módulo recuperados.", { moduleId: id });
     return { id: Number(data.id ?? id), title: String(data.title ?? "Módulo") };
   } catch {
+    console.error("[Modules][Page] Falha ao buscar módulo.", { moduleId: id });
     return null;
   }
 }
@@ -64,6 +67,10 @@ async function fetchQuestions(moduleId: string, includeGabarito: boolean): Promi
   const url = new URL(joinApi(base, path));
   url.searchParams.set("page", "1");
   url.searchParams.set("limit", "100");
+  console.info("[Modules][Page] Buscando perguntas do módulo.", {
+    moduleId,
+    includeGabarito,
+  });
   try {
     const r = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
     if (!r.ok) return [];
@@ -76,6 +83,11 @@ async function fetchQuestions(moduleId: string, includeGabarito: boolean): Promi
         : Array.isArray((data as any)?.data)
           ? (data as any).data
           : [];
+    console.info("[Modules][Page] Perguntas carregadas.", {
+      moduleId,
+      includeGabarito,
+      quantidadePerguntas: arr.length,
+    });
     return arr.map((q) => ({
       id: String(q.id),
       text: String(q.text ?? ""),
@@ -89,6 +101,10 @@ async function fetchQuestions(moduleId: string, includeGabarito: boolean): Promi
         : [],
     }));
   } catch {
+    console.error("[Modules][Page] Falha ao buscar perguntas.", {
+      moduleId,
+      includeGabarito,
+    });
     return [];
   }
 }
@@ -98,15 +114,18 @@ async function fetchMyAnswers(): Promise<any[]> {
   const base = getApiBase();
   if (!base || !token) return [];
   const url = joinApi(base, "/student-answers/me");
+  console.info("[Modules][Page] Buscando respostas do estudante atual.");
   try {
     const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
     if (!r.ok) return [];
     const data = await r.json();
+    console.info("[Modules][Page] Respostas do estudante recuperadas.");
     if (Array.isArray(data)) return data;
     if (Array.isArray((data as any)?.items)) return (data as any).items;
     if (Array.isArray((data as any)?.data)) return (data as any).data;
     return [];
   } catch {
+    console.error("[Modules][Page] Falha ao buscar respostas do estudante.");
     return [];
   }
 }
@@ -122,12 +141,18 @@ async function fetchQuestionStats(moduleId: string): Promise<QuestionStatsMap> {
     `/questions/module/${moduleId}/stats`,
   ];
 
+  console.info("[Modules][Page] Buscando estatísticas das perguntas.", { moduleId });
   for (const path of candidates) {
     try {
       const url = joinApi(base, path);
       const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
       if (!r.ok) continue;
       const data: any = await r.json();
+
+      console.info("[Modules][Page] Estatísticas recuperadas de endpoint.", {
+        moduleId,
+        path,
+      });
 
       if (Array.isArray(data)) {
         const map: QuestionStatsMap = {};
@@ -153,12 +178,18 @@ async function fetchQuestionStats(moduleId: string): Promise<QuestionStatsMap> {
     } catch {}
   }
 
+  console.warn("[Modules][Page] Não foi possível obter estatísticas do módulo.", { moduleId });
   return {};
 }
 
 export default async function ModulePage({ params }: { params: { id: string } }) {
   const token = cookies().get("access_token")?.value;
   const isProfessor = getIsProfessorFromToken(token);
+
+  console.info("[Modules][Page] Renderização iniciada.", {
+    moduleId: params.id,
+    isProfessor,
+  });
 
   const [moduleData, questions, myAnswers, questionStats] = await Promise.all([
     fetchModule(params.id),
@@ -167,10 +198,22 @@ export default async function ModulePage({ params }: { params: { id: string } })
     isProfessor ? fetchQuestionStats(params.id) : Promise.resolve({} as QuestionStatsMap),
   ]);
 
+  console.info("[Modules][Page] Dados carregados.", {
+    moduleId: params.id,
+    quantidadePerguntas: questions.length,
+    quantidadeRespostas: myAnswers.length,
+    temEstatisticas: Object.keys(questionStats).length > 0,
+  });
+
   const questionIds = new Set<string>(questions.map((q) => q.id));
   const hasAnswered = myAnswers.some((it: any) => {
     const qId = String(it?.question?.id ?? it?.questionId ?? "");
     return qId && questionIds.has(qId);
+  });
+
+  console.info("[Modules][Page] Avaliação de status do estudante concluída.", {
+    moduleId: params.id,
+    hasAnswered,
   });
 
   return (

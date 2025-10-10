@@ -16,27 +16,42 @@ export async function GET(
   req: NextRequest,
   context: { params: { moduleId: string } },
 ) {
+  console.info("[StudentAnswers][API][ModuleStats] Requisição recebida.");
   const auth = requireAuth(req);
   if ("response" in auth) {
+    console.warn("[StudentAnswers][API][ModuleStats] Requisição sem autenticação válida.");
     return auth.response;
   }
 
   if (!auth.user.isTeacher) {
+    console.warn("[StudentAnswers][API][ModuleStats] Usuário não autorizado tentou acessar estatísticas.", {
+      userId: auth.user.sub,
+    });
     return Response.json({ message: "Apenas professores podem consultar estatísticas." }, { status: 403 });
   }
 
   const moduleId = parseModuleId(context.params.moduleId);
   if (moduleId === null) {
+    console.warn("[StudentAnswers][API][ModuleStats] Módulo inválido informado.", {
+      moduleId: context.params.moduleId,
+    });
     return Response.json({ message: "Módulo inválido." }, { status: 400 });
   }
 
   const module = getModuleById(moduleId);
   if (!module) {
+    console.warn("[StudentAnswers][API][ModuleStats] Módulo não encontrado.", { moduleId });
     return Response.json({ message: "Módulo não encontrado." }, { status: 404 });
   }
 
   const questions = getQuestionsByModule(moduleId);
   const answers = getStudentAnswersByModule(moduleId);
+
+  console.info("[StudentAnswers][API][ModuleStats] Dados carregados.", {
+    moduleId,
+    quantidadePerguntas: questions.length,
+    quantidadeRespostas: answers.length,
+  });
 
   const statsMap = new Map<string, { questionId: string; correct: number; incorrect: number }>();
 
@@ -56,6 +71,11 @@ export async function GET(
       stats.incorrect += 1;
     }
   }
+
+  console.info("[StudentAnswers][API][ModuleStats] Estatísticas calculadas.", {
+    moduleId,
+    quantidadePerguntas: statsMap.size,
+  });
 
   return Response.json(Array.from(statsMap.values()));
 }

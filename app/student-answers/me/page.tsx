@@ -15,6 +15,7 @@ async function fetchMyAnswers(): Promise<StudentAnswerItem[]> {
   const base = getApiBase();
   if (!base || !token) return [];
   const url = joinApi(base, "/student-answers/me");
+  console.info("[StudentAnswers][Page] Buscando respostas do estudante.");
   try {
     const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
     if (!r.ok) return [];
@@ -22,10 +23,13 @@ async function fetchMyAnswers(): Promise<StudentAnswerItem[]> {
     const arr: any[] = Array.isArray(data)
       ? data
       : Array.isArray((data as any)?.items)
-      ? (data as any).items
-      : Array.isArray((data as any)?.data)
-      ? (data as any).data
-      : [];
+        ? (data as any).items
+        : Array.isArray((data as any)?.data)
+          ? (data as any).data
+          : [];
+    console.info("[StudentAnswers][Page] Respostas carregadas.", {
+      quantidadeRespostas: arr.length,
+    });
     return arr
       .map((it: any) => {
         const question: Question | undefined = it?.question && Array.isArray(it.question?.options)
@@ -45,13 +49,19 @@ async function fetchMyAnswers(): Promise<StudentAnswerItem[]> {
       })
       .filter(Boolean) as StudentAnswerItem[];
   } catch {
+    console.error("[StudentAnswers][Page] Falha ao carregar respostas do estudante.");
     return [];
   }
 }
 
 export default async function Page() {
+  console.info("[StudentAnswers][Page] Renderização iniciada.");
   const items = await fetchMyAnswers();
-  
+
+  console.info("[StudentAnswers][Page] Renderização com dados carregados.", {
+    quantidadeRespostas: items.length,
+  });
+
 
   return (
     <div className="container py-10">

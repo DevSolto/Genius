@@ -307,6 +307,36 @@ export function getStudentAnswersByStudent(studentId: number): MockStudentAnswer
   return clone(studentAnswers.filter((ans) => ans.studentId === studentId));
 }
 
+export function deleteModuleAndRelated(
+  id: number,
+): { module: MockModule; questions: MockQuestion[] } | undefined {
+  const moduleIndex = modules.findIndex((m) => m.id === id);
+  if (moduleIndex === -1) {
+    return undefined;
+  }
+
+  const [removedModule] = modules.splice(moduleIndex, 1);
+
+  const removedQuestions: MockQuestion[] = [];
+  for (let i = questions.length - 1; i >= 0; i -= 1) {
+    if (questions[i].moduleId === id) {
+      removedQuestions.push(questions[i]);
+      questions.splice(i, 1);
+    }
+  }
+
+  for (let i = studentAnswers.length - 1; i >= 0; i -= 1) {
+    if (studentAnswers[i].moduleId === id) {
+      studentAnswers.splice(i, 1);
+    }
+  }
+
+  return {
+    module: clone(removedModule),
+    questions: clone(removedQuestions),
+  };
+}
+
 (function bootstrap() {
   const professor = createUser({
     name: "Marina Souza",

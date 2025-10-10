@@ -37,6 +37,7 @@ export type MockStudentAnswer = {
   moduleId: number;
   questionId: string;
   optionId: string;
+  isCorrect: boolean;
   submittedAt: string;
 };
 
@@ -263,7 +264,7 @@ export function recordStudentAnswers({
     if (!option) {
       throw new Error(`Alternativa ${optionId} não encontrada para a pergunta ${questionId}`);
     }
-    return { questionId, optionId };
+    return { questionId, optionId, isCorrect: Boolean(option.isCorrect) };
   });
 
   for (let i = studentAnswers.length - 1; i >= 0; i -= 1) {
@@ -274,18 +275,21 @@ export function recordStudentAnswers({
   }
 
   const submittedAt = new Date().toISOString();
-  const createdAnswers: MockStudentAnswer[] = preparedAnswers.map(({ questionId, optionId }) => {
-    const studentAnswer: MockStudentAnswer = {
-      id: generateStudentAnswerId(),
-      studentId,
-      moduleId,
-      questionId,
-      optionId,
-      submittedAt,
-    };
-    studentAnswers.push(studentAnswer);
-    return studentAnswer;
-  });
+  const createdAnswers: MockStudentAnswer[] = preparedAnswers.map(
+    ({ questionId, optionId, isCorrect }) => {
+      const studentAnswer: MockStudentAnswer = {
+        id: generateStudentAnswerId(),
+        studentId,
+        moduleId,
+        questionId,
+        optionId,
+        isCorrect,
+        submittedAt,
+      };
+      studentAnswers.push(studentAnswer);
+      return studentAnswer;
+    },
+  );
 
   return clone(createdAnswers);
 }
@@ -332,6 +336,10 @@ export function deleteQuestion(id: string): MockQuestion | undefined {
 
 export function getStudentAnswersByStudent(studentId: number): MockStudentAnswer[] {
   return clone(studentAnswers.filter((ans) => ans.studentId === studentId));
+}
+
+export function getStudentAnswersByModule(moduleId: number): MockStudentAnswer[] {
+  return clone(studentAnswers.filter((ans) => ans.moduleId === moduleId));
 }
 
 export function deleteModuleAndRelated(

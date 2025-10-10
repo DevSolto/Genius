@@ -72,7 +72,15 @@ async function fetchMyAnswersMap(): Promise<Record<string, { optionId: string; i
 
     if (!r.ok) return {};
     const data = await r.json();
-    const arr: any[] = data
+    const arr = Array.isArray(data)
+      ? data
+      : Array.isArray((data as any)?.items)
+      ? (data as any).items
+      : Array.isArray((data as any)?.data)
+      ? (data as any).data
+      : null;
+
+    if (!Array.isArray(arr)) return {};
 
     const map: Record<string, { optionId: string; isCorrect?: boolean }> = {};
     for (const it of arr) {
